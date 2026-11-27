@@ -6,6 +6,19 @@
   tags:
     - docker
 
+# Runs on every host: hosts installed with an older version of this role get
+# the deb822 source too.
+- name: Docker repository tasks
+  ansible.builtin.include_tasks:
+    file: repo.yml
+    apply:
+      tags:
+        - docker
+  tags:
+    - always
+
+# The engine is only installed when it is missing, so a run never touches a
+# running docker daemon.
 - name: Docker tasks
   ansible.builtin.include_tasks:
     file: docker.yml
@@ -15,3 +28,15 @@
   when: __docker is defined and not __docker.stat.exists
   tags:
     - always
+
+# Outside the guard above: hosts where docker was installed before the compose
+# v2 plugin existed must get it too. Does not upgrade the engine.
+- name: Installs docker CLI plugins
+  ansible.builtin.apt:
+    pkg:
+      - docker-compose-plugin
+      - docker-buildx-plugin
+    install_recommends: false
+    state: present
+  tags:
+    - docker

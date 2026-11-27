@@ -1,52 +1,5 @@
 ---
 # yamllint disable rule:line-length
-- name: Adds GPG package
-  ansible.builtin.apt:
-    pkg:
-      - gnupg
-      - python3-debian
-    state: present
-
-- name: Ensure keyring directory exists
-  ansible.builtin.file:
-    path: /etc/apt/keyrings
-    state: directory
-    mode: "0755"
-    owner: root
-    group: root
-
-- name: Adds docker key
-  ansible.builtin.get_url:
-    url: https://download.docker.com/linux/{{ ansible_facts['distribution'] | lower }}/gpg
-    dest: /etc/apt/keyrings/docker.asc
-    mode: "0444"
-
-- name: Removes legacy docker repo list file
-  ansible.builtin.file:
-    path: /etc/apt/sources.list.d/download_docker_com_linux_{{ ansible_facts['distribution'] | lower }}.list
-    state: absent
-  tags: docker
-
-- name: Adds docker repos
-  ansible.builtin.deb822_repository:
-    name: docker
-    types: deb
-    uris: https://download.docker.com/linux/{{ ansible_facts['distribution'] | lower }}
-    suites: "{{ ansible_facts['lsb']['codename'] }}"
-    components: stable
-    architectures: amd64
-    signed_by: /etc/apt/keyrings/docker.asc
-    state: present
-  tags: docker
-  register: __docker_repo
-
-- name: Updates apt cache
-  # noqa: no-handler
-  ansible.builtin.apt:
-    update_cache: true
-  when: __docker_repo is changed
-  tags: docker
-
 - name: Uninstall other docker stuff
   ansible.builtin.apt:
     pkg:
@@ -64,10 +17,7 @@
     pkg:
       - "docker-ce={{ docker_version }}"
       - docker-ce-cli
-      - docker-compose-plugin
-      - docker-buildx-plugin
       - containerd.io
-      - python3-pip
       - python3-docker
       - python3-setuptools
     install_recommends: false
@@ -80,29 +30,10 @@
     pkg: golang-docker-credential-helpers
     state: absent
 
-- name: Installs docker compose (Ubuntu > 18.04)
-  ansible.builtin.get_url:
-    url: https://github.com/docker/compose/releases/download/{{ docker_compose_version }}/docker-compose-Linux-x86_64
-    dest: /usr/local/bin/docker-compose
-    owner: root
-    group: root
-    mode: "0555"
-
-- name: Uninstall docker-py module
-  ansible.builtin.pip:
-    name: docker-py
-    state: absent
-  failed_when: false
-
 - name: Installs websocket
   ansible.builtin.apt:
     pkg: python3-websocket
     state: present
-
-# - name: Installs docker-compose python support
-#   ansible.builtin.pip:
-#     name: docker-compose
-#     state: present
 
 - name: Adds docker options if any 1/2
   ansible.builtin.file:
